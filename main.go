@@ -69,6 +69,9 @@ func main() {
 
 		log.Debug().Str("dir", npmCache.String()).Msg("Created temporary directory for NPM cache")
 	} else {
+		if err := os.MkdirAll(*fNPMCache, 0o700); err != nil {
+			log.Fatal().Err(err).Str("dir", *fNPMCache).Msg("Failed to create NPM cache directory")
+		}
 		npmCache = internal.TmpDir(*fNPMCache)
 		npmCacheRO = !*fNPMCacheRW
 
