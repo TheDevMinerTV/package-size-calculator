@@ -23,7 +23,17 @@ func replaceDeps() {
 		log.Fatal().Err(err).Msg("Failed to run editable list")
 	}
 
+	statistics, deps := calculateDependencyChanges(pkg, removedDependencies, addedDependencies)
+	printReport(pkg, statistics, removedDependencies, addedDependencies, deps)
+}
+
+func calculateDependencyChanges(pkg *packageInfo, removedDependencies []npm.DependencyInfo, addedDependencies []npm.PackageJSON) (*ModifiedStats, map[string]*dependencyPackageInfo) {
 	deps := combineDependencies(removedDependencies, addedDependencies)
+	if len(deps) == 0 {
+		// Reinstalling a reconstructed manifest can lose peer dependencies
+		// and excludes the package itself from the measured node_modules.
+		return &ModifiedStats{Size: pkg.Stats.Size, Subdependencies: pkg.Stats.Subdependencies}, deps
+	}
 
 	statistics := &ModifiedStats{}
 
@@ -99,7 +109,7 @@ func replaceDeps() {
 	}
 	wg.Wait()
 
-	printReport(pkg, statistics, removedDependencies, addedDependencies, deps)
+	return statistics, deps
 }
 
 func resolveNPMPackage(client *npm.Client) ui_components.StringToItemConvertFunc[npm.PackageJSON] {
